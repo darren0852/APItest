@@ -1,5 +1,7 @@
 "use client";
 
+
+import { API } from "@/lib/api";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "../components/AppShell";
@@ -19,8 +21,7 @@ export default function Usage() {
     const token = localStorage.getItem("token");
     if (!token) { router.push("/login"); return; }
     setEmail(localStorage.getItem("email") || "");
-    const API = "https://api.vemixapp.com";
-    fetch(`${API}/me/usage`, { headers: { Authorization: `Bearer ${token}` } })
+        fetch(`${API}/me/usage`, { headers: { Authorization: `Bearer ${token}` } })
       .then((response) => response.status === 401 ? router.push("/login") : response.json())
       .then((data) => Array.isArray(data) && setRecords(data));
   }, []);

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { API } from "@/lib/api";
 import { useCallback, useEffect, useState } from "react";
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend } from "chart.js";
 import { Line } from "react-chartjs-2";
@@ -18,7 +20,6 @@ interface AuditEntry { id: number; admin: string; action: string; target_type: s
 interface HourlyMultiplierRow { model: string; business_date: string; hourly_multipliers: number[]; }
 interface AnalyticsSeries { range: string; buckets: string[]; usage: { input: number[]; output: number[]; cache_write: number[]; cache_read: number[]; }; revenue: number[]; supplier_cost: number[]; profit: number[]; wallet_balance: number[]; groups: { name: string; series: number[] }[]; }
 
-const API = "https://api.vemixapp.com";
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend);
 
 export default function AdminPage() {

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { API } from "@/lib/api";
 import { useEffect, useMemo, useState } from "react";
 import {
   Chart as ChartJS,
@@ -72,7 +74,6 @@ function CopyButton({ text }: { text: string }) {
 
 type PublicGroup = PublicModelCacheGroup;
 
-const API = "https://api.vemixapp.com";
 
 function formatRM(value: number | undefined, fallback = "—") {
   if (typeof value !== "number" && typeof value !== "string") return fallback;

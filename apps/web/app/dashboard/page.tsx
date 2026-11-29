@@ -1,5 +1,7 @@
 "use client";
 
+
+import { API } from "@/lib/api";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -34,7 +36,6 @@ interface DashboardData {
   recent_usage: RecentUsageItem[];
 }
 
-const API = "https://api.vemixapp.com";
 
 ChartJS.register(
   CategoryScale,

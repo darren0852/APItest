@@ -1,5 +1,7 @@
 "use client";
 
+
+import { API } from "@/lib/api";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -17,8 +19,7 @@ export default function Register() {
     setLoading(true);
     setError("");
     try {
-      const API = "https://api.vemixapp.com";
-      const response = await fetch(`${API}/auth/register`, {
+            const response = await fetch(`${API}/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),

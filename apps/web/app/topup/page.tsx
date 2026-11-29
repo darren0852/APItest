@@ -1,5 +1,7 @@
 "use client";
 
+
+import { API } from "@/lib/api";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "../components/AppShell";
@@ -8,8 +10,7 @@ export default function Topup() {
   const [amount, setAmount] = useState("");
   const [showUnsupported, setShowUnsupported] = useState(false);
   const router = useRouter();
-  const API = "https://api.vemixapp.com";
-
+  
   return (
     <AppShell active="/topup" title="钱包充值" subtitle="为钱包计费请求增加余额">
       <div style={{ maxWidth: 560 }}>

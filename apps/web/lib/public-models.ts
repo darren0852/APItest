@@ -1,3 +1,4 @@
+import { API } from "@/lib/api";
 export interface PublicModelCacheItem {
   model: string;
   input_sell: number;
@@ -58,7 +59,7 @@ export async function prefetchPublicModels(force = false): Promise<PublicModelCa
     if (cached?.length && age !== null && age < PUBLIC_MODELS_TTL) return cached;
   }
 
-  inFlight = fetch("https://api.vemixapp.com/public/models", { cache: "no-store" })
+  inFlight = fetch(`${API}/public/models`, { cache: "no-store" })
     .then((response) => {
       if (!response.ok) throw new Error("Model data unavailable");
       return response.json() as Promise<PublicModelCacheGroup[]>;

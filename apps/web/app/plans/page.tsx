@@ -1,5 +1,7 @@
 "use client";
 
+
+import { API } from "@/lib/api";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "../components/AppShell";
@@ -12,8 +14,7 @@ export default function Plans() {
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
   const router = useRouter();
-  const API = "https://api.vemixapp.com";
-
+  
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) { router.push("/login"); return; }

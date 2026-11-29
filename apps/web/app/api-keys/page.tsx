@@ -1,5 +1,7 @@
 "use client";
 
+
+import { API } from "@/lib/api";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -28,7 +30,6 @@ interface Balance { available: number; reserved: number; currency: string; }
 interface Entitlement { id: number; plan_name: string; expires_at: string; remaining_tokens: number | null; daily_requests_used: number; daily_request_limit: number | null; }
 interface KeyGroup { id: string; name: string; description: string; }
 
-const API = "https://api.vemixapp.com";
 const emptyForm = { name: "", group_name: "", quota_limit: "", rate_limit: "", concurrency_limit: "5", expires_at: "" };
 
 export default function ApiKeysPage() {
