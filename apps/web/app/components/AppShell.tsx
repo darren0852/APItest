@@ -63,7 +63,7 @@ export default function AppShell({
         <Link href="/" className="side-logo" onClick={() => setSidebarOpen(false)}>
           <div className="side-logo-mark">AI</div>
           <div>
-            <div className="side-logo-name">Nova API</div>
+            <div className="side-logo-name">Vemix</div>
             <div className="side-logo-tag">AI Gateway</div>
           </div>
         </Link>

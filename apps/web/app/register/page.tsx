@@ -62,7 +62,7 @@ export default function Register() {
         <Link href="/" className="brand">
           <div className="brand-mark">AI</div>
           <div>
-            <div className="brand-title">Nova API</div>
+            <div className="brand-title">Vemix</div>
             <div className="brand-sub">AI Gateway</div>
           </div>
         </Link>

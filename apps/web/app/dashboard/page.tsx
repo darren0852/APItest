@@ -145,7 +145,7 @@ export default function DashboardPage() {
       <div className="card dashboard-hero" style={{ marginBottom: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
           <div>
-            <div className="stat-mini">Nova API · 稳定、高效、开放，让 AI 更简单</div>
+            <div className="stat-mini">Vemix · 稳定、高效、开放，让 AI 更简单</div>
             <h1 style={{ margin: "8px 0 6px", fontSize: 30, lineHeight: 1.2 }}>{displayName}，{greeting}！</h1>
             <div className="stat-mini">现在是：{now.toLocaleString("zh-CN")}</div>
             <div className="stat-mini" style={{ marginTop: 4 }}>选择分组后，接入 Codex / Claude Code 时仍需明确输入模型 ID。</div>
