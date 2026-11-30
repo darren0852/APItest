@@ -308,9 +308,6 @@ export default function Home() {
           <span>Vemix</span>
         </Link>
         <nav className="lp-links">
-          <Link href="/models">模型广场</Link>
-          <Link href="/docs">接口文档</Link>
-          <Link href="/plans">套餐</Link>
           <Link href="/login" className="lp-login">登录</Link>
           <Link href="/register" className="lp-btn lp-btn-primary lp-cta-sm">注册 Portal</Link>
         </nav>
@@ -440,8 +437,6 @@ export default function Home() {
       <footer className="lp-footer">
         <div className="lp-footer-in">
           <span>© 2026 Vemix · Malaysia</span>
-          <Link href="/docs">接口文档</Link>
-          <Link href="/models">模型广场</Link>
           <Link href="/login">Portal 登录</Link>
         </div>
       </footer>
