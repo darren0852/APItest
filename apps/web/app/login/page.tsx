@@ -17,6 +17,20 @@ export default function Login() {
   useEffect(() => {
     void prefetchPublicModels().catch(() => undefined);
   }, []);
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch(`${API}/me/balance`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => {
+        if (r.ok) router.replace("/dashboard");
+        else {
+          localStorage.removeItem("token");
+          localStorage.removeItem("email");
+        }
+      })
+      .catch(() => undefined);
+  }, [router]);
+
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();

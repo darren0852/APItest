@@ -270,7 +270,7 @@ const FEATURES = [
   { icon: "⌘", title: "多协议统一网关", desc: "OpenAI 与 Anthropic 两套 SDK 直接无缝对接，只改一个 Base URL，代码零改动。" },
   { icon: "◎", title: "按 Token 精确计费", desc: "输入/输出/缓存读写分列计价，Portal 内实时可查，每一分钱都有账本可审计。" },
   { icon: "MYR", title: "MYR 本币结算", desc: "支持本地网银与电子钱包充值，无需外币信用卡，余额账单全站林吉特。" },
-  { icon: "▲", title: "峰谷动态定价", desc: "像 Grab 的 surge pricing 一样透明：深夜谷价全场最低，API 实时公开倍数曲线。" },
+  { icon: "▲", title: "透明峰谷定价显示", desc: "像 Grab 的 surge pricing 一样透明：深夜谷价全场最低，API 实时公开倍数曲线。" },
   { icon: "⌥", title: "独立 Key 管理", desc: "每个 Key 单独设限额、速率、并发、过期时间，团队协作安全可控。" },
   { icon: "✦", title: "本地化团队", desc: "马来西亚团队运营，中文/英文/马来语支持，WhatsApp 直接找到真人。" },
 ];
@@ -419,7 +419,7 @@ export default function Home() {
               <div className="lp-grid3" style={{ marginTop: 18 }}>
                 <div className="lp-info"><div className="lp-info-k">服务时间</div><div className="lp-info-v">周一至周六 · 10:00 – 22:00 (MYT)</div></div>
                 <div className="lp-info"><div className="lp-info-k">联系邮箱</div><div className="lp-info-v">support@vemixapp.com</div></div>
-                <div className="lp-info"><div className="lp-info-k">所在地</div><div className="lp-info-v">马来西亚</div></div>
+                <div className="lp-info"><div className="lp-info-k">伺服器所在地</div><div className="lp-info-v">马来西亚</div></div>
               </div>
             </TiltCard>
           </div>
@@ -443,7 +443,6 @@ export default function Home() {
           <Link href="/docs">接口文档</Link>
           <Link href="/models">模型广场</Link>
           <Link href="/login">Portal 登录</Link>
-          <span className="lp-footer-right">Base URL: https://api.vemixapp.com</span>
         </div>
       </footer>
     </div>

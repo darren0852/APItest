@@ -3,7 +3,7 @@
 
 import { API } from "@/lib/api";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function Register() {
@@ -13,6 +13,21 @@ export default function Register() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    fetch(`${API}/me/balance`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => {
+        if (r.ok) router.replace("/dashboard");
+        else {
+          localStorage.removeItem("token");
+          localStorage.removeItem("email");
+        }
+      })
+      .catch(() => undefined);
+  }, [router]);
+
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();

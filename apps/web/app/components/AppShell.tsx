@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { prefetchPublicModels } from "../../lib/public-models";
+import { useAuthGuard } from "@/lib/use-auth-guard";
 
 const userLinks = [
   { href: "/dashboard", label: "仪表盘", icon: "◈" },
@@ -29,7 +30,7 @@ const sidebarIcons: Record<string, React.ReactNode> = {
 };
 
 export default function AppShell({
-  active, email, title, subtitle, actions, mode = "user", children,
+  active, email, title, subtitle, actions, mode = "user", public: isPublic = false, children,
 }: {
   active: string;
   email?: string;
@@ -37,6 +38,7 @@ export default function AppShell({
   subtitle?: string;
   actions?: React.ReactNode;
   mode?: "user" | "admin";
+  public?: boolean;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -49,6 +51,8 @@ export default function AppShell({
     setIsMobile(window.innerWidth <= 768);
   }, []);
 
+  const auth = useAuthGuard(!isPublic && mode === "admin");
+
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("email");
@@ -56,6 +60,8 @@ export default function AppShell({
   };
 
   const initials = (email || "U").slice(0, 2).toUpperCase();
+
+  if (!isPublic && auth !== "ok") return null;
 
   return (
     <div className="app-shell">

@@ -812,7 +812,7 @@ button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
 .lp-term-bar { display: flex; align-items: center; gap: 7px; padding: 11px 14px; border-bottom: 1px solid rgba(122,149,255,.14); }
 .lp-dot { width: 10px; height: 10px; border-radius: 50%; }
 .lp-term-title { margin-left: 10px; font-family: var(--font-mono); font-size: 12px; color: rgba(214,224,255,.55); }
-.lp-term-body { margin: 0; padding: 16px 18px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.75; color: #cfe0ff; white-space: pre-wrap; word-break: break-all; }
+.lp-term-body { margin: 0; padding: 16px 18px; height: 252px; overflow: hidden; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.75; color: #cfe0ff; white-space: pre-wrap; word-break: break-all; }
 .lp-prompt { color: #35e8a4; font-weight: 700; }
 .lp-out { color: rgba(185,199,255,.85); }
 .lp-out-ok { color: #35e8a4; font-weight: 700; }

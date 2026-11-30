@@ -266,7 +266,8 @@ export default function ModelsPage() {
   }, [data, selectedGroup]);
 
   if (error) {
-    return <AppShell active="/models" title="模型广场" subtitle="供应商模型">
+    return <AppShell
+      public active="/models" title="模型广场" subtitle="供应商模型">
       <div className="notice notice-danger">{error}</div>
     </AppShell>;
   }
