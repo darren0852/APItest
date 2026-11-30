@@ -209,7 +209,6 @@ export default function ApiKeysPage() {
           <div className="metric-label">可用余额</div>
           <div className="metric-value">RM {balance ? balance.available.toFixed(2) : "0.00"}</div>
           <div className="metric-trend">Reserved RM {balance?.reserved.toFixed(2) || "0.00"}</div>
-          <Link className="button button-secondary" style={{ marginTop: 14, width: "100%" }} href="/topup">充值</Link>
         </div>
         <div className="card">
           <div className="metric-label">可用密钥</div>

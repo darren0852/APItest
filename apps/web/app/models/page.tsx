@@ -266,22 +266,19 @@ export default function ModelsPage() {
   }, [data, selectedGroup]);
 
   if (error) {
-    return <AppShell
-      public active="/models" title="模型广场" subtitle="供应商模型">
+    return <AppShell active="/models" title="模型广场" subtitle="供应商模型">
       <div className="notice notice-danger">{error}</div>
     </AppShell>;
   }
 
   if (loading) {
-    return <AppShell
-      public active="/models" title="模型广场" subtitle="正在加载模型数据">
+    return <AppShell active="/models" title="模型广场" subtitle="正在加载模型数据">
       <div className="card empty">加载中…</div>
     </AppShell>;
   }
 
   return (
-    <AppShell
-      public active="/models" title="模型广场" subtitle="按后台分组的模型列表">
+    <AppShell active="/models" title="模型广场" subtitle="按后台分组的模型列表">
       <div className="tab-bar" style={{ marginBottom: 16 }}>
         {data.map((group) => (
           <button

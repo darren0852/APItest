@@ -34,8 +34,7 @@ export default function Plans() {
   };
 
   return (
-    <AppShell
-      public active="/plans" email={email} title="套餐与计费" subtitle="订阅额度和钱包兜底计费">
+    <AppShell active="/plans" email={email} title="套餐与计费" subtitle="订阅额度和钱包兜底计费">
       {message && <div className="notice notice-success" style={{ marginBottom: 16 }}>{message}</div>}
       {error && <div className="notice notice-danger" style={{ marginBottom: 16 }}>{error}</div>}
       <div className="grid grid-3">

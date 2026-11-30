@@ -6,7 +6,12 @@ import { API } from "@/lib/api";
 
 export type AuthStatus = "checking" | "ok" | "redirected";
 
-/** Guard portal pages: only renders content for verified sessions. */
+/**
+ * Guard portal pages: only renders content for verified sessions.
+ * Admin accounts are rejected by customer endpoints with 403, so 403 on a
+ * customer endpoint while checking a user page means the token is valid but
+ * belongs to an admin; we send them to /admin instead of /login.
+ */
 export function useAuthGuard(checkAdmin = false, enabled = true): AuthStatus {
   const router = useRouter();
   const [status, setStatus] = useState<AuthStatus>("checking");
@@ -35,6 +40,35 @@ export function useAuthGuard(checkAdmin = false, enabled = true): AuthStatus {
       try {
         const me = await fetch(API + "/me/balance", { headers });
         if (cancelled) return;
+
+        if (me.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("email");
+          go("/login");
+          return;
+        }
+
+        if (me.status === 403) {
+          // Token valid; role mismatch. Admin accounts get 403 on customer endpoints.
+          if (checkAdmin) {
+            const admin = await fetch(API + "/admin/users", { headers });
+            if (cancelled) return;
+            if (admin.ok) {
+              setStatus("ok");
+              return;
+            }
+            if (admin.status === 401) {
+              localStorage.removeItem("token");
+              localStorage.removeItem("email");
+              go("/login");
+              return;
+            }
+            go("/dashboard");
+            return;
+          }
+          go("/admin");
+          return;
+        }
 
         if (!me.ok) {
           localStorage.removeItem("token");

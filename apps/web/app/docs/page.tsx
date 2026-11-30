@@ -3,8 +3,7 @@ import AppShell from "../components/AppShell";
 
 export default function Docs() {
   return (
-    <AppShell
-      public active="/docs" title="开发者文档" subtitle="兼容 OpenAI 的中转站接入方式">
+    <AppShell active="/docs" title="开发者文档" subtitle="兼容 OpenAI 的中转站接入方式">
       <div className="grid grid-2">
         <div className="card">
           <h2 className="section-title">Base URL 与认证</h2>

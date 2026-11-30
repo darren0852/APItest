@@ -321,7 +321,7 @@ export default function Home() {
         <section className="lp-hero">
           <span className="lp-badge">
             <span className="lp-badge-dot" />
-            马来西亚本土 AI API 中转站 · 现已开放注册
+            马来西亚本土伺服器 AI API 中转站 · 现已开放注册
           </span>
           <h1 className="lp-h1">
             一个 API Key

@@ -11,7 +11,6 @@ const userLinks = [
   { href: "/api-keys", label: "API Keys", icon: "⌘" },
   { href: "/models", label: "模型广场", icon: "◇" },
   { href: "/usage", label: "用量记录", icon: "◎" },
-  { href: "/topup", label: "充值", icon: "＋" },
   { href: "/docs", label: "接口文档", icon: "❯" },
 ];
 
@@ -25,7 +24,6 @@ const sidebarIcons: Record<string, React.ReactNode> = {
   "/api-keys": (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="12" r="4"/><path d="M12 12h8M17 12v3M20 12v2"/></svg>),
   "/models": (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8l8-4.5Z"/><path d="M9.8 13.7a3.5 3.5 0 1 1 4.4 0"/></svg>),
   "/usage": (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>),
-  "/topup": (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M8.5 12h7"/></svg>),
   "/docs": (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M13.5 4.5H8A2.5 2.5 0 0 0 5.5 7v10A2.5 2.5 0 0 0 8 19.5h8A2.5 2.5 0 0 0 18.5 17V9.5Z"/><path d="M9 10h6M9 13.5h6"/></svg>),
 };
 
