@@ -273,13 +273,15 @@ export default function ModelsPage() {
   }
 
   if (loading) {
-    return <AppShell active="/models" title="模型广场" subtitle="正在加载模型数据">
+    return <AppShell
+      public active="/models" title="模型广场" subtitle="正在加载模型数据">
       <div className="card empty">加载中…</div>
     </AppShell>;
   }
 
   return (
-    <AppShell active="/models" title="模型广场" subtitle="按后台分组的模型列表">
+    <AppShell
+      public active="/models" title="模型广场" subtitle="按后台分组的模型列表">
       <div className="tab-bar" style={{ marginBottom: 16 }}>
         {data.map((group) => (
           <button
