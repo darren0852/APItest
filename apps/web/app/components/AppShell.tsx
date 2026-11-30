@@ -51,7 +51,7 @@ export default function AppShell({
     setIsMobile(window.innerWidth <= 768);
   }, []);
 
-  const auth = useAuthGuard(!isPublic && mode === "admin");
+  const auth = useAuthGuard(mode === "admin", !isPublic);
 
   const logout = () => {
     localStorage.removeItem("token");

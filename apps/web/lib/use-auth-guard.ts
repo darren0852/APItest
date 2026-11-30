@@ -7,11 +7,15 @@ import { API } from "@/lib/api";
 export type AuthStatus = "checking" | "ok" | "redirected";
 
 /** Guard portal pages: only renders content for verified sessions. */
-export function useAuthGuard(checkAdmin = false): AuthStatus {
+export function useAuthGuard(checkAdmin = false, enabled = true): AuthStatus {
   const router = useRouter();
   const [status, setStatus] = useState<AuthStatus>("checking");
 
   useEffect(() => {
+    if (!enabled) {
+      setStatus("ok");
+      return;
+    }
     let cancelled = false;
     const go = (to: string) => {
       if (!cancelled) {
@@ -57,7 +61,7 @@ export function useAuthGuard(checkAdmin = false): AuthStatus {
     return () => {
       cancelled = true;
     };
-  }, [router, checkAdmin]);
+  }, [router, checkAdmin, enabled]);
 
   return status;
 }

@@ -16,8 +16,6 @@ export default function Plans() {
   const router = useRouter();
   
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) { router.push("/login"); return; }
     setEmail(localStorage.getItem("email") || "");
     fetch(`${API}/plans`).then((response) => response.json()).then(setPlans);
   }, []);
