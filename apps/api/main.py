@@ -1179,6 +1179,7 @@ async def proxy_messages(request: Request, req: ChatCompletionRequest):
         def anthropic_stream():
             text_parts = []
             stream_usage = {}
+            tool_calls_acc = {}
             is_anthropic = current_supplier_route.protocol == "anthropic"
             try:
                 with httpx.stream(
@@ -1246,6 +1247,16 @@ async def proxy_messages(request: Request, req: ChatCompletionRequest):
                         if chunk.get("usage"):
                             stream_usage = chunk["usage"]
                         delta = ((chunk.get("choices") or [{}])[0]).get("delta", {})
+                        for tc in (delta.get("tool_calls") or []):
+                            tc_index = tc.get("index") or 0
+                            fn = tc.get("function") or {}
+                            entry = tool_calls_acc.setdefault(tc_index, {"id": "", "name": "", "args": ""})
+                            if tc.get("id"):
+                                entry["id"] = tc["id"]
+                            if fn.get("name"):
+                                entry["name"] = fn["name"]
+                            if fn.get("arguments"):
+                                entry["args"] += fn["arguments"]
                         piece = delta.get("content") or ""
                         if not piece:
                             continue
@@ -1269,6 +1280,7 @@ async def proxy_messages(request: Request, req: ChatCompletionRequest):
                                 "delta": {"type": "text_delta", "text": piece},
                             }, ensure_ascii=False) + "\n\n"
                         ).encode("utf-8")
+                    stop_reason = "end_turn"
                     if not is_anthropic:
                         yield (
                             "event: content_block_stop\ndata: " + json.dumps({
@@ -1282,14 +1294,40 @@ async def proxy_messages(request: Request, req: ChatCompletionRequest):
                                 "index": 0,
                             }) + "\n\n"
                         ).encode("utf-8")
+                        tool_index = 2
+                        for tc_key in sorted(tool_calls_acc):
+                            tc_entry = tool_calls_acc[tc_key]
+                            tc_id = tc_entry["id"] or f"toolu_{request_id}_{tool_index}"
+                            yield (
+                                "event: content_block_start\ndata: " + json.dumps({
+                                    "type": "content_block_start",
+                                    "index": tool_index,
+                                    "content_block": {"type": "tool_use", "id": tc_id, "name": tc_entry["name"], "input": {}},
+                                }, ensure_ascii=False) + "\n\n"
+                            ).encode("utf-8")
+                            yield (
+                                "event: content_block_delta\ndata: " + json.dumps({
+                                    "type": "content_block_delta",
+                                    "index": tool_index,
+                                    "delta": {"type": "input_json_delta", "partial_json": tc_entry["args"] or "{}"},
+                                }, ensure_ascii=False) + "\n\n"
+                            ).encode("utf-8")
+                            yield (
+                                "event: content_block_stop\ndata: " + json.dumps({
+                                    "type": "content_block_stop",
+                                    "index": tool_index,
+                                }) + "\n\n"
+                            ).encode("utf-8")
+                            tool_index += 1
+                        if tool_calls_acc:
+                            stop_reason = "tool_use"
+                        output_tokens = stream_usage.get("completion_tokens") or max((len("".join(text_parts)) + sum(len(v["args"]) for v in tool_calls_acc.values())) // 4, 1)
                     if is_anthropic:
                         output_tokens = stream_usage.get("output_tokens") or max(len("".join(text_parts)) // 4, 1)
-                    else:
-                        output_tokens = stream_usage.get("completion_tokens") or max(len("".join(text_parts)) // 4, 1)
                     yield (
                         "event: message_delta\ndata: " + json.dumps({
                             "type": "message_delta",
-                            "delta": {"stop_reason": "end_turn", "stop_sequence": None},
+                            "delta": {"stop_reason": stop_reason, "stop_sequence": None},
                             "usage": {"output_tokens": output_tokens},
                         }, ensure_ascii=False) + "\n\n"
                     ).encode("utf-8")
@@ -1680,6 +1718,9 @@ async def proxy_responses(req: ResponsesRequest, api_key: APIKey = Depends(valid
                 yield f"data: {json.dumps({'type': 'response.content_part.added', 'item_id': item_id, 'output_index': 0, 'content_index': 0, 'part': {'type': 'output_text', 'text': '', 'annotations': []}}, ensure_ascii=False)}\n\n"
                 text_parts = []
                 stream_usage = {}
+                calls = {}
+                next_output_index = 1
+                fc_items = []
                 for raw_line in upstream_resp.iter_lines():
                     line = raw_line.decode("utf-8", "ignore") if isinstance(raw_line, bytes) else raw_line
                     if not line.startswith("data:"):
@@ -1695,6 +1736,26 @@ async def proxy_responses(req: ResponsesRequest, api_key: APIKey = Depends(valid
                         stream_usage = chunk["usage"]
                     for choice in chunk.get("choices", []):
                         delta = choice.get("delta") or {}
+                        for tc in (delta.get("tool_calls") or []):
+                            tc_index = tc.get("index") or 0
+                            fn = tc.get("function") or {}
+                            entry = calls.setdefault(tc_index, {"call_id": "", "name": "", "args": "", "started": False, "fc_id": "", "output_index": 0})
+                            if tc.get("id") and not entry["call_id"]:
+                                entry["call_id"] = tc["id"]
+                            if fn.get("name") and not entry["name"]:
+                                entry["name"] = fn["name"]
+                            if not entry["started"]:
+                                entry["started"] = True
+                                entry["fc_id"] = f"fc_{uuid.uuid4().hex[:24]}"
+                                if not entry["call_id"]:
+                                    entry["call_id"] = f"call_{uuid.uuid4().hex[:24]}"
+                                entry["output_index"] = next_output_index
+                                next_output_index += 1
+                                started_item = {"type": "function_call", "id": entry["fc_id"], "call_id": entry["call_id"], "name": entry["name"], "arguments": "", "status": "in_progress"}
+                                yield f"data: {json.dumps({'type': 'response.output_item.added', 'output_index': entry['output_index'], 'item': started_item}, ensure_ascii=False)}\n\n"
+                            if fn.get("arguments"):
+                                entry["args"] += fn["arguments"]
+                                yield f"data: {json.dumps({'type': 'response.function_call_arguments.delta', 'item_id': entry['fc_id'], 'output_index': entry['output_index'], 'delta': fn['arguments']}, ensure_ascii=False)}\n\n"
                         content = delta.get("content") or ""
                         if not content:
                             continue
@@ -1709,7 +1770,7 @@ async def proxy_responses(req: ResponsesRequest, api_key: APIKey = Depends(valid
                         yield f"data: {json.dumps(delta_event, ensure_ascii=False)}\n\n"
             final_text = "".join(text_parts)
             input_tokens = stream_usage.get("prompt_tokens") or estimated_input
-            output_tokens = stream_usage.get("completion_tokens") or max(len(final_text) // 4, 1)
+            output_tokens = stream_usage.get("completion_tokens") or max((len(final_text) + sum(len(e["args"]) for e in calls.values())) // 4, 1)
             prompt_details = stream_usage.get("prompt_tokens_details") or {}
             cached_tokens = prompt_details.get("cached_tokens", 0) or 0
             cache_creation_tokens = prompt_details.get("cache_creation_input_tokens", 0) or 0
@@ -1760,6 +1821,20 @@ async def proxy_responses(req: ResponsesRequest, api_key: APIKey = Depends(valid
                 },
             }
             yield f"data: {json.dumps(done_item, ensure_ascii=False)}\n\n"
+            for entry in sorted(calls.values(), key=lambda e: e["output_index"]):
+                if not entry["started"]:
+                    continue
+                fc_item = {
+                    "type": "function_call",
+                    "id": entry["fc_id"],
+                    "call_id": entry["call_id"],
+                    "name": entry["name"],
+                    "arguments": entry["args"] or "{}",
+                    "status": "completed",
+                }
+                yield f"data: {json.dumps({'type': 'response.function_call_arguments.done', 'item_id': entry['fc_id'], 'output_index': entry['output_index'], 'arguments': fc_item['arguments']}, ensure_ascii=False)}\n\n"
+                yield f"data: {json.dumps({'type': 'response.output_item.done', 'output_index': entry['output_index'], 'item': fc_item}, ensure_ascii=False)}\n\n"
+                fc_items.append(fc_item)
             completed = {
                 "type": "response.completed",
                 "response": {
@@ -1768,7 +1843,7 @@ async def proxy_responses(req: ResponsesRequest, api_key: APIKey = Depends(valid
                     "created_at": int(time.time()),
                     "model": req.model,
                     "status": "completed",
-                    "output": [done_item["item"]],
+                    "output": [done_item["item"]] + fc_items,
                     "usage": {
                         "input_tokens": input_tokens,
                         "output_tokens": output_tokens,

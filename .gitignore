@@ -13,3 +13,6 @@ chrome-profile/
 .test_rsp.py
 .test_supplier.py
 .tmp_supplier_doc.docx
+
+backups/
+.upcoming_todo.md
