@@ -13,7 +13,7 @@ DATABASE_URL = os.environ.get("DATABASE_URL") or f"postgresql://{DB_USER}:{DB_PA
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
-engine = create_engine(DATABASE_URL, echo=False)
+engine = create_engine(DATABASE_URL, echo=False, pool_pre_ping=True, pool_recycle=1800, pool_size=20, max_overflow=30, pool_timeout=15)
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
 
