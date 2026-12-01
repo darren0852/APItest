@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from typing import Optional
 from database import SessionLocal, User, APIKey, Wallet, WalletLedger, UsageRecord
 from plans import Entitlement
-from pricing import ProviderPrice, CustomerPrice, DailyMultiplier, ModelGroup, ModelMultiplier, Provider, Supplier, SupplierRoute, AuditLog, parse_hourly_multipliers
+from pricing import ProviderPrice, CustomerPrice, DailyMultiplier, ModelGroup, ModelMultiplier, Provider, Supplier, SupplierRoute, AuditLog, get_billable_curve, parse_hourly_multipliers
 from auth import decode_jwt
 from customer_keys import KEY_MANAGER
 from wallet import WALLET_SERVICE
@@ -403,7 +403,13 @@ async def list_model_multipliers(admin: User = Depends(require_admin)):
         models = db.query(CustomerPrice).filter(CustomerPrice.is_current == 1).order_by(CustomerPrice.model).all()
         rows = db.query(ModelMultiplier).all()
         rows_map = {row.model: parse_hourly_multipliers(row.hourly_multipliers) for row in rows}
-        return [{"model": model.model, "hourly_multipliers": rows_map.get(model.model, parse_hourly_multipliers(None))} for model in models]
+        curves = []
+        for model in models:
+            curve = rows_map.get(model.model)
+            if curve is None:
+                curve = get_billable_curve(db, model.model)
+            curves.append({"model": model.model, "hourly_multipliers": curve})
+        return curves
     finally:
         db.close()
 

@@ -47,7 +47,7 @@ class ModelGroup(Base):
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 class ModelMultiplier(Base):
-    """Admin-controlled real billing multiplier curve for all model charges."""
+    """Admin override curve: when a row exists it is used exactly for future daily generation."""
     __tablename__ = "model_multipliers"
     id = Column(Integer, primary_key=True, index=True)
     model = Column(String, unique=True, nullable=False, index=True)
@@ -81,17 +81,76 @@ def parse_hourly_multipliers(raw: str | None) -> list[float]:
     return [round(value, 4) for value in result]
 
 
-AUTO_MULTIPLIER_BASE = [
-    1.80, 1.71, 1.62,
-    1.20, 1.20, 1.20,
-    1.26, 1.34, 1.42, 1.48,
-    1.50, 1.54, 1.58, 1.56, 1.60, 1.64, 1.68, 1.70, 1.72, 1.74,
-    1.90, 2.00, 1.90, 1.74,
-]
-AUTO_MULTIPLIER_MIN = 1.20
-AUTO_MULTIPLIER_MAX = 2.20
-AUTO_MULTIPLIER_K3_MIN = 1.30
-AUTO_MULTIPLIER_LOW_HOURS = {3, 4, 5}
+MULTIPLIER_TIERS = {
+    # Repricing v2 (2026-12-02).
+    # sell_price(MYR) = provider_cost(CNY) * 0.75 * hourly_multiplier.
+    # Valley hours (03:00-05:00 MYT) stay at valley_floor exactly.
+    # Peak hours (20:00-22:00 MYT) are capped at peak_cap.
+    # flash    : cheap models, low absolute token cost, small peak premium allowed.
+    # standard : heavy-use resell models (deepseek-v4-pro, glm-5.x, kimi-k2.6/2.7).
+    # premium  : kimi-k3 family (very expensive upstream).
+    # ultra    : kimi-k3.1-pro-highspeed (2x cost of pro, latency-sensitive users).
+    "flash": {
+        "valley_floor": 1.18,
+        "peak_cap": 1.80,
+        "base": [1.55, 1.45, 1.35, 1.18, 1.18, 1.18,
+                 1.20, 1.26, 1.32, 1.36, 1.39, 1.41,
+                 1.42, 1.40, 1.41, 1.43, 1.45, 1.47,
+                 1.50, 1.55, 1.72, 1.78, 1.72, 1.62],
+    },
+    "standard": {
+        "valley_floor": 1.12,
+        "peak_cap": 1.70,
+        "base": [1.42, 1.32, 1.24, 1.12, 1.12, 1.12,
+                 1.15, 1.20, 1.25, 1.29, 1.31, 1.33,
+                 1.34, 1.32, 1.33, 1.35, 1.37, 1.39,
+                 1.42, 1.47, 1.62, 1.68, 1.60, 1.50],
+    },
+    "premium": {
+        "valley_floor": 1.12,
+        "peak_cap": 1.64,
+        "base": [1.40, 1.30, 1.22, 1.12, 1.12, 1.12,
+                 1.15, 1.20, 1.25, 1.28, 1.30, 1.32,
+                 1.33, 1.31, 1.32, 1.34, 1.36, 1.38,
+                 1.40, 1.45, 1.56, 1.62, 1.56, 1.47],
+    },
+    "ultra": {
+        "valley_floor": 1.12,
+        "peak_cap": 1.53,
+        "base": [1.36, 1.27, 1.20, 1.12, 1.12, 1.12,
+                 1.14, 1.18, 1.22, 1.25, 1.27, 1.28,
+                 1.29, 1.28, 1.29, 1.30, 1.32, 1.34,
+                 1.36, 1.40, 1.46, 1.53, 1.46, 1.40],
+    },
+}
+
+_FLASH_MODEL_NAMES = {
+    "deepseek-v4-flash",
+    "deepseek-v4-flash:0731",
+    "deepseek-v4.1-flash",
+    "glm-5.3-flash",
+    "MiniMax-M3.1-Flash",
+}
+
+
+def get_multiplier_tier(model: str) -> str:
+    key = (model or "").strip()
+    lowered = key.lower()
+    if lowered.startswith("kimi-k3.1-pro-highspeed"):
+        return "ultra"
+    if lowered.startswith("kimi-k3"):
+        return "premium"
+    if key in _FLASH_MODEL_NAMES:
+        return "flash"
+    return "standard"
+
+
+def _admin_multiplier_template(db, model: str) -> list[float] | None:
+    """Admin-set model_multipliers row, if any, wins over the auto tier curve."""
+    row = db.query(ModelMultiplier).filter(ModelMultiplier.model == model).first()
+    if row is None:
+        return None
+    return parse_hourly_multipliers(row.hourly_multipliers)
 
 
 def local_business_date() -> str:
@@ -153,40 +212,41 @@ class AuditLog(Base):
     target_id = Column(String, nullable=True)
     detail = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
-def _model_offset(model: str) -> float:
-    value = _stable_ratio(f"model:{model}") * 0.16 - 0.08
-    return round(value, 4)
+def generate_auto_hourly_multipliers(model: str, business_date: str, template: list[float] | None = None) -> list[float]:
+    """Auto peak/valley curve for one model-day.
 
+    - template (admin model_multipliers row) is respected exactly, no jitter.
+    - otherwise a tier curve plus tiny deterministic jitter (max +/-0.04 combined),
+      clamped into [tier valley_floor, tier peak_cap].
+    """
+    if template is not None:
+        return template
 
-def _day_offset(model: str, business_date: str) -> float:
-    value = _stable_ratio(f"day:{model}:{business_date}") * 0.10 - 0.05
-    return round(value, 4)
-
-
-def generate_auto_hourly_multipliers(model: str, business_date: str) -> list[float]:
-    model_offset = _model_offset(model)
-    day_offset = _day_offset(model, business_date)
-    is_k3 = model.lower().startswith("kimi-k3")
+    tier = MULTIPLIER_TIERS[get_multiplier_tier(model)]
+    floor = tier["valley_floor"]
+    cap = tier["peak_cap"]
+    base = tier["base"]
+    day_jitter = (_stable_ratio(f"day:{model}:{business_date}") - 0.5) * 0.04
 
     values = []
-    for hour, base_value in enumerate(AUTO_MULTIPLIER_BASE):
-        if hour in AUTO_MULTIPLIER_LOW_HOURS:
-            value = 1.20 + max(0.0, model_offset * 0.35)
-            value += (_stable_ratio(f"low:{model}:{business_date}:{hour}") - 0.5) * 0.04
-            if is_k3:
-                value = 1.30
+    for hour, base_value in enumerate(base):
+        if base_value <= floor + 1e-9:
+            value = floor
         else:
-            hour_offset = (_stable_ratio(f"hour:{model}:{business_date}:{hour}") - 0.5) * 0.06
-            value = base_value + model_offset + day_offset + hour_offset
-
-        value = round(min(AUTO_MULTIPLIER_MAX, max(AUTO_MULTIPLIER_MIN, value)), 2)
-        if is_k3:
-            value = round(max(AUTO_MULTIPLIER_K3_MIN, value), 2)
-        values.append(value)
+            hour_jitter = (_stable_ratio(f"hour:{model}:{business_date}:{hour}") - 0.5) * 0.04
+            value = base_value + day_jitter + hour_jitter
+        value = min(cap, max(floor, value))
+        values.append(round(value, 2))
     return values
 
 
 def ensure_daily_multiplier(db, model: str, business_date: str | None = None):
+    """Return the billable curve for one model-day, generating only when missing.
+
+    Isolation guarantee: an existing daily_multipliers row (including every past
+    date, which customers already saw and which already billed usage) is never
+    rewritten by the auto rules.
+    """
     business_date = business_date or local_business_date()
     separate_db = SessionLocal()
     try:
@@ -195,7 +255,8 @@ def ensure_daily_multiplier(db, model: str, business_date: str | None = None):
             DailyMultiplier.business_date == business_date,
         ).first()
         if row is None:
-            curve = generate_auto_hourly_multipliers(model, business_date)
+            template = _admin_multiplier_template(separate_db, model)
+            curve = generate_auto_hourly_multipliers(model, business_date, template)
             row = DailyMultiplier(
                 model=model,
                 business_date=business_date,
@@ -206,6 +267,21 @@ def ensure_daily_multiplier(db, model: str, business_date: str | None = None):
         return parse_hourly_multipliers(row.hourly_multipliers)
     finally:
         separate_db.close()
+
+
+def get_billable_curve(db, model: str, business_date: str | None = None) -> list[float]:
+    """Effective curve for display: today daily row -> admin template -> tier auto."""
+    business_date = business_date or local_business_date()
+    row = db.query(DailyMultiplier).filter(
+        DailyMultiplier.model == model,
+        DailyMultiplier.business_date == business_date,
+    ).first()
+    if row is not None:
+        return parse_hourly_multipliers(row.hourly_multipliers)
+    template = _admin_multiplier_template(db, model)
+    if template is not None:
+        return template
+    return generate_auto_hourly_multipliers(model, business_date)
 
 
 def ensure_daily_multipliers_for_days(db, days: int = 7):

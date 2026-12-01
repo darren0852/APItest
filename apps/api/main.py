@@ -19,7 +19,7 @@ from auth import hash_password, verify_password, create_jwt, decode_jwt
 from customer_keys import KEY_MANAGER
 from wallet import WALLET_SERVICE, get_model_price
 from plans import Plan, Entitlement, PlanService
-from pricing import CustomerPrice, DailyMultiplier, ModelGroup, ModelMultiplier, ProviderPrice, Supplier, SupplierRoute, ensure_daily_multipliers_for_days, ensure_daily_multiplier, local_business_date, parse_hourly_multipliers
+from pricing import CustomerPrice, DailyMultiplier, ModelGroup, ProviderPrice, Supplier, SupplierRoute, ensure_daily_multipliers_for_days, ensure_daily_multiplier, get_billable_curve, local_business_date, parse_hourly_multipliers
 from protocol import anthropic_event_to_openai_chunks
 from admin import router as admin_router
 from rate_limit import RATE_LIMITER
@@ -297,15 +297,6 @@ OFFICIAL_PRICE_SEED = {
     "deepseek-v4-flash": (2.00, 8.00, 0.00, 0.04),
 }
 
-PEAK_MULTIPLIER_SEED = {
-    "glm-5.3": 1.25, "glm-5.2": 1.25, "glm-5.3-flash": 1.25,
-    "kimi-k3.1-pro-highspeed": 1.35, "kimi-k3": 1.35, "kimi-k3.1-pro": 1.35,
-    "kimi-k2.7-code": 1.30, "kimi-k2.6": 1.30,
-    "MiniMax-M3": 1.25, "MiniMax-M3.1-Flash": 1.25,
-    "deepseek-v4-pro:0813": 1.30, "deepseek-v4-pro": 1.30,
-    "deepseek-v4.1-flash": 1.25, "deepseek-v4-flash:0731": 1.25, "deepseek-v4-flash": 1.25,
-}
-
 def seed_model_prices():
     db = SessionLocal()
     try:
@@ -345,7 +336,6 @@ async def public_models():
         groups = db.query(ModelGroup).order_by(ModelGroup.sort_order, ModelGroup.id).all()
         prices = db.query(CustomerPrice).filter(CustomerPrice.is_current == 1, CustomerPrice.group_name.isnot(None)).order_by(CustomerPrice.model).all()
         business_date = local_business_date()
-        model_multipliers = {item.model: parse_hourly_multipliers(item.hourly_multipliers) for item in db.query(ModelMultiplier).all()}
         daily_multipliers = {
             row.model: parse_hourly_multipliers(row.hourly_multipliers)
             for row in db.query(DailyMultiplier).filter(DailyMultiplier.business_date == business_date).all()
@@ -354,6 +344,7 @@ async def public_models():
         for price in prices:
             if price.group_name not in grouped:
                 continue
+            curve = daily_multipliers.get(price.model) or get_billable_curve(db, price.model, business_date)
             grouped[price.group_name].append({
                 "model": price.model,
                 "input_sell": float(price.input_sell_per_token),
@@ -362,8 +353,8 @@ async def public_models():
                 "cache_read_sell": float(price.cache_read_sell_per_token),
                 "official": ([round(value * 0.62, 2) for value in OFFICIAL_PRICE_SEED[price.model]]
                              if price.model in OFFICIAL_PRICE_SEED else None),
-                "peak_multiplier": PEAK_MULTIPLIER_SEED.get(price.model, 1.0),
-                "hourly_multipliers": daily_multipliers.get(price.model, model_multipliers.get(price.model, parse_hourly_multipliers(None))),
+                "hourly_multipliers": curve,
+                "peak_multiplier": max(curve),
             })
         return [{"group_name": group.name, "models": grouped[group.name]} for group in groups]
     finally:
