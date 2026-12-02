@@ -11,8 +11,8 @@ from wallet import WalletService
 
 
 def test_seed_prices_are_rm_customer_prices():
-    assert MODEL_PRICE_SEED[0] == ("glm-5.3", "Zhipu GLM", 3.000000, 10.500000, 0.000000, 0.750000)
-    assert MODEL_PRICE_SEED[3] == ("kimi-k3.1-pro-highspeed", "Kimi", 11.700000, 61.200000, 11.700000, 0.585000)
+    assert MODEL_PRICE_SEED[0] == ("glm-5.3", "Zhipu GLM", 4.608, 16.128, 0.000000, 1.152)
+    assert MODEL_PRICE_SEED[3] == ("kimi-k3.1-pro-highspeed", "Kimi", 14.976, 78.336, 8.9856, 0.7488)
 
 
 def test_anthropic_cache_usage_is_normalized():
@@ -64,3 +64,4 @@ def test_wallet_settlement_keeps_ledger_consistent():
     finally:
         db.rollback()
         db.close()
+

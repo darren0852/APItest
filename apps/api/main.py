@@ -262,21 +262,21 @@ def seed_internal_supplier():
         db.close()
 
 MODEL_PRICE_SEED = [
-    ("glm-5.3", "Zhipu GLM", 3.000000, 10.500000, 0.000000, 0.750000),
-    ("glm-5.2", "Zhipu GLM", 3.000000, 10.500000, 0.000000, 0.750000),
-    ("glm-5.3-flash", "Zhipu GLM", 0.300000, 1.050000, 0.000000, 0.086250),
-    ("kimi-k3.1-pro-highspeed", "Kimi", 11.700000, 61.200000, 11.700000, 0.585000),
-    ("kimi-k3", "Kimi", 9.000000, 45.000000, 9.000000, 0.900000),
-    ("kimi-k3.1-pro", "Kimi", 5.850000, 30.600000, 5.850000, 0.585000),
-    ("kimi-k2.7-code", "Kimi", 2.437500, 10.125000, 0.000000, 0.487500),
-    ("kimi-k2.6", "Kimi", 2.437500, 10.125000, 0.000000, 0.412500),
-    ("MiniMax-M3", "MiniMax", 1.575000, 6.300000, 0.000000, 0.315000),
-    ("MiniMax-M3.1-Flash", "MiniMax", 0.375000, 1.500000, 0.000000, 0.037500),
-    ("deepseek-v4-pro:0813", "DeepSeek", 3.375000, 10.125000, 0.000000, 0.112500),
-    ("deepseek-v4-pro", "DeepSeek", 3.375000, 10.125000, 0.000000, 0.112500),
-    ("deepseek-v4.1-flash", "DeepSeek", 0.750000, 3.000000, 0.000000, 0.015000),
-    ("deepseek-v4-flash:0731", "DeepSeek", 0.750000, 3.000000, 0.000000, 0.015000),
-    ("deepseek-v4-flash", "DeepSeek", 0.750000, 3.000000, 0.000000, 0.015000),
+    ("glm-5.3", "Zhipu GLM", 4.608, 16.128, 0.000000, 1.152),
+    ("glm-5.2", "Zhipu GLM", 4.608, 16.128, 0.000000, 1.152),
+    ("glm-5.3-flash", "Zhipu GLM", 0.4608, 1.6128, 0.000000, 0.06624),
+    ("kimi-k3.1-pro-highspeed", "Kimi", 14.976, 78.336, 8.9856, 0.7488),
+    ("kimi-k3", "Kimi", 11.52, 57.6, 6.912, 1.152),
+    ("kimi-k3.1-pro", "Kimi", 7.488, 39.168, 7.488, 0.7488),
+    ("kimi-k2.7-code", "Kimi", 3.744, 15.552, 0.000000, 0.7488),
+    ("kimi-k2.6", "Kimi", 3.744, 15.552, 0.000000, 0.6336),
+    ("MiniMax-M3", "MiniMax", 2.4192, 9.6768, 0.000000, 0.48384),
+    ("MiniMax-M3.1-Flash", "MiniMax", 0.576, 2.304, 0.000000, 0.0576),
+    ("deepseek-v4-pro:0813", "DeepSeek", 5.184, 15.552, 0.000000, 0.1728),
+    ("deepseek-v4-pro", "DeepSeek", 5.184, 15.552, 0.000000, 0.1728),
+    ("deepseek-v4.1-flash", "DeepSeek", 1.152, 4.608, 0.000000, 0.02304),
+    ("deepseek-v4-flash:0731", "DeepSeek", 1.152, 4.608, 0.000000, 0.02304),
+    ("deepseek-v4-flash", "DeepSeek", 1.152, 4.608, 0.000000, 0.02304),
 ]
 
 OFFICIAL_PRICE_SEED = {
@@ -324,7 +324,18 @@ def seed_model_prices():
                 current.cache_read_sell_per_token = Decimal(str(cache_read))
             cost = db.query(ProviderPrice).filter(ProviderPrice.model == model, ProviderPrice.is_current == 1).first()
             if cost is None:
-                db.add(ProviderPrice(model=model, input_cost_per_token=Decimal("0"), output_cost_per_token=Decimal("0"), version=1, is_current=1))
+                official = OFFICIAL_PRICE_SEED.get(model)
+                if official:
+                    db.add(ProviderPrice(
+                        model=model,
+                        input_cost_per_token=Decimal(str(official[0] * 0.8)),
+                        output_cost_per_token=Decimal(str(official[1] * 0.8)),
+                        cache_write_cost_per_token=Decimal(str(official[2] * 0.8)),
+                        cache_read_cost_per_token=Decimal(str(official[3] * 0.8)),
+                        version=1, is_current=1,
+                    ))
+                else:
+                    db.add(ProviderPrice(model=model, input_cost_per_token=Decimal("0"), output_cost_per_token=Decimal("0"), version=1, is_current=1))
         db.commit()
     finally:
         db.close()
@@ -351,7 +362,7 @@ async def public_models():
                 "output_sell": float(price.output_sell_per_token),
                 "cache_write_sell": float(price.cache_write_sell_per_token),
                 "cache_read_sell": float(price.cache_read_sell_per_token),
-                "official": ([round(value * 0.62, 2) for value in OFFICIAL_PRICE_SEED[price.model]]
+                "official": ([round(value * 0.6, 2) for value in OFFICIAL_PRICE_SEED[price.model]]
                              if price.model in OFFICIAL_PRICE_SEED else None),
                 "hourly_multipliers": curve,
                 "peak_multiplier": max(curve),
